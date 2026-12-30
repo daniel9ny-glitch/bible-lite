@@ -5456,26 +5456,9 @@ body.ai-dk.page-mode.immersive .reading-screen::after{ bottom:var(--dk-b,0px); }
 body.ai-dk.page-mode.immersive .page-tapzone{ bottom:var(--dk-b,0px); }
 body.ai-dk.page-mode.immersive .page-tapzone.left{ left:var(--dk-l,0px); }
 body.ai-dk.page-mode.immersive .page-tapzone.right{ right:var(--dk-r,0px); }
-/* 도우미가 아래에 붙어 있으면 시트·팝업 높이도 '도우미를 뺀 화면 높이'(--dvh) 기준으로 줄인다 */
-body.ai-dk .sheet{ max-height:calc(var(--dvh,1vh) * 88); }
-body.ai-dk .sheet-note{ max-height:calc(var(--dvh,1vh) * 86); }
-body.ai-dk .jump-panel{ max-height:calc(var(--dvh,1vh) * 86); }
-body.ai-dk .tts-voice-sheet{ max-height:calc(var(--dvh,1vh) * 70); }
-body.ai-dk .sync-sheet{ max-height:calc(var(--dvh,1vh) * 88); }
-body.ai-dk .ws-modal{ max-height:calc(var(--dvh,1vh) * 88); }
-body.ai-dk .trans-sheet-x .trans-col{ max-height:calc(var(--dvh,1vh) * 50); }
-/* 도우미가 열려 있으면 시트·팝업 오버레이도 본문 영역 안에만 놓는다(도우미 밑으로 깔려 잘리는 것 방지) */
-body.ai-dk .sheet-overlay,
-body.ai-dk .jump-overlay,
-body.ai-dk #tts-voice-overlay,
-body.ai-dk #sync-overlay,
-body.ai-dk .ws-modal-overlay{
-  left:var(--dk-l,0px); right:var(--dk-r,0px); bottom:var(--dk-b,0px);
-}
-
 /* ---- 플로팅 버튼 ---- */
 #ai-fab{
-  position:fixed; left:0; top:0; z-index:9050;
+  position:fixed; left:0; top:0; z-index:51;
   width:50px; height:50px; border-radius:50%;
   border:0; padding:0; display:grid; place-items:center;
   background:var(--gold,#3f5c4c); color:#fff;
@@ -5494,7 +5477,7 @@ body.theme-eink #ai-fab{ background:#111; color:#fff; box-shadow:none; border:1p
 
 /* ---- 도우미 창 (도킹) ---- */
 #ai-dock{
-  position:fixed; z-index:10010;
+  position:fixed; z-index:50;   /* 본문과 같은 층: 메뉴·드롭다운·창은 모두 이 위에 뜬다 */
   display:flex; flex-direction:column;
   background:var(--bg); color:var(--text);
   font-family:var(--ui-font); font-size:14px;
@@ -5749,9 +5732,10 @@ body.nb-open{ overflow:hidden; }
 body.nb-open .nb-scrim{ opacity:1; visibility:visible; }
 body.nb-open .nb-drawer{ transform:none; visibility:visible; }
 body.nb-open #ai-fab{ display:none; }
-/* 메뉴는 AI 도우미 창(10010)보다 위에 — 창이 열려 있어도 가려지지 않게 */
-body .nb-scrim{ z-index:10020; }
-body .nb-drawer{ z-index:10021; }
+/* 표지는 최상위 화면 — AI 도우미가 가리지 않는다 */
+body.at-home #ai-fab, body.at-home #ai-dock{ display:none !important; }
+/* 설정 등 시트는 상단바(1200)보다도 위에 */
+body .sheet-overlay{ z-index:1300; }
 body.sheet-open #ai-fab{ display:none; }   /* 설정·시트 위에 AI 버튼이 겹치지 않게 */
 .nb-drawer button{ border:0; background:transparent; font-family:var(--ui-font); color:inherit; }
 .nb-dhead{ display:flex; justify-content:space-between; align-items:center; padding:0 4px 10px 12px; font-size:18px; }
@@ -9305,6 +9289,15 @@ function nbTtsRefs(text){
   let t = String(text || '');
   if(!/\d/.test(t)) return t;
   const D = '\\s*[-–—~∼〜]\\s*';
+  // 시각: 날짜·요일·때를 뜻하는 말 뒤이거나 분이 '0X'인 표기 → "10시 30분에서 12시" (성구보다 먼저 처리)
+  const WHEN = /(\d\s*월\s*\d{1,2}\s*일|\d{4}\s*[.\-\/]\s*\d{1,2}\s*[.\-\/]\s*\d{1,2}\.?|\d{1,2}\/\d{1,2}|[월화수목금토일]요일|주일|오늘|내일|날짜|일시|시간|때|오전|오후|새벽|아침|낮|저녁|밤)(\s*\([월화수목금토일]\))?\s*[,·:：]?\s*$/;
+  const hm = (h, m) => h + '시' + (m && +m ? ' ' + (+m) + '분' : '');
+  t = t.replace(new RegExp('(?<![\\d:：])(\\d{1,2})[:：]([0-5]\\d)(?![\\d:：])(?:' + D + '(\\d{1,2})(?:[:：]([0-5]\\d))?(?![\\d:：절장편]))?', 'g'),
+    (m, h, mi, h2, mi2, at, str) => {
+      const zero = mi[0] === '0' || (mi2 && mi2[0] === '0');
+      if(+h > 24 || (!zero && !WHEN.test(str.slice(Math.max(0, at - 20), at)))) return m;
+      return hm(h, mi) + (h2 ? '에서 ' + hm(h2, mi2) : '');
+    });
   // 약어 → 책 이름 (바로 뒤에 '장:절'이 올 때만)
   const names = {};
   ((typeof bible !== 'undefined' && bible && bible.B) || []).forEach(b => { if(b[1] && b[1] !== b[2]) names[b[1]] = b[2]; });
@@ -9314,7 +9307,6 @@ function nbTtsRefs(text){
   t = t.replace(new RegExp('(\\d{1,3})\\s*[:：]\\s*([1-9]\\d{0,2})[ab]?(?:' + D + '(?:(\\d{1,3})\\s*[:：]\\s*)?(\\d{1,3})[ab]?)?((?:\\s*,\\s*\\d{1,3}(?:' + D + '\\d{1,3})?(?![\\d:：장편]))*)(?:\\s*절)?', 'g'),
     (m, c, v, c2, v2, more, at, str) => {
       const before = str.slice(Math.max(0, at - 8), at);
-      if(/(오전|오후|새벽|아침|낮|저녁|밤)\s*$/.test(before)) return m;   // 시각은 그대로
       const u = /(시편|시)\s*$/.test(before) ? '편' : '장';
       if(c2) return c + u + ' ' + v + '절에서 ' + c2 + u + ' ' + v2 + '절';
       let out = c + u + ' ' + v + (v2 ? '에서 ' + v2 : '');
@@ -9929,7 +9921,7 @@ function tombTime(tombs, store, id){
 }
 
 const SYNC_TIME_LS = 'syncLastTime';       // 마지막 동기화 시각
-const APP_BUILD = 'v1236-lite-drawer';       // 코드 버전(새 파일 적용 여부 확인용)
+const APP_BUILD = 'v1239-lite-tts';       // 코드 버전(새 파일 적용 여부 확인용)
 const SYNC_DRIVE_LS = 'syncDriveEnabled';  // 구글 드라이브 동기화 사용 중인지(자동 동기화 켜짐)
 
 // 현재 기기의 모든 기록을 하나의 객체로 모은다
@@ -15256,6 +15248,8 @@ function render(){
   const keepScroll = (render._lastView === viewKey) && !state.targetVs;
   const _prevViewKey = render._lastView;
   render._lastView = viewKey;
+  document.body.classList.toggle('at-home', state.view === 'home');
+  if(state.view === 'home' && window.neulOnHome) window.neulOnHome();
   // 복사한 본문 감지: 메인 목록(책 선택)에 새로 진입했을 때 1회 / 다른 화면으로 가면 배너 닫기
   if(state.view === 'books' && _prevViewKey !== 'books'){ setTimeout(() => { try{ checkClipboardRef(); }catch(e){} }, 200); }
   else if(state.view !== 'books'){ try{ hideClipBanner(); }catch(e){} }
@@ -18091,6 +18085,7 @@ function buildDock(){
   return d;
 }
 
+window.neulOnHome = () => { if(AI.open) toggle(false); };
 function toggle(on){
   AI.open = on == null ? !AI.open : !!on;
   if(AI.open){ loadHist(); }
