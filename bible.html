@@ -5749,6 +5749,9 @@ body.nb-open{ overflow:hidden; }
 body.nb-open .nb-scrim{ opacity:1; visibility:visible; }
 body.nb-open .nb-drawer{ transform:none; visibility:visible; }
 body.nb-open #ai-fab{ display:none; }
+/* 메뉴는 AI 도우미 창(10010)보다 위에 — 창이 열려 있어도 가려지지 않게 */
+body .nb-scrim{ z-index:10020; }
+body .nb-drawer{ z-index:10021; }
 body.sheet-open #ai-fab{ display:none; }   /* 설정·시트 위에 AI 버튼이 겹치지 않게 */
 .nb-drawer button{ border:0; background:transparent; font-family:var(--ui-font); color:inherit; }
 .nb-dhead{ display:flex; justify-content:space-between; align-items:center; padding:0 4px 10px 12px; font-size:18px; }
@@ -9926,7 +9929,7 @@ function tombTime(tombs, store, id){
 }
 
 const SYNC_TIME_LS = 'syncLastTime';       // 마지막 동기화 시각
-const APP_BUILD = 'v1235-lite-shared';       // 코드 버전(새 파일 적용 여부 확인용)
+const APP_BUILD = 'v1236-lite-drawer';       // 코드 버전(새 파일 적용 여부 확인용)
 const SYNC_DRIVE_LS = 'syncDriveEnabled';  // 구글 드라이브 동기화 사용 중인지(자동 동기화 켜짐)
 
 // 현재 기기의 모든 기록을 하나의 객체로 모은다
