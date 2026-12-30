@@ -21,22 +21,6 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>
-/* 라이트판 전용 저장 이름: 같은 도메인의 기존 늘성경과 기록이 섞이지 않게 모든 키 앞에 'lite:'를 붙인다 */
-(function(){
-  try{
-    var P = Storage.prototype, ls = window.localStorage;
-    ['getItem','setItem','removeItem'].forEach(function(n){
-      var f = P[n];
-      P[n] = function(k){
-        var a = Array.prototype.slice.call(arguments);
-        if(this === ls) a[0] = 'lite:' + k;
-        return f.apply(this, a);
-      };
-    });
-  }catch(e){}
-})();
-</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
 <meta name="theme-color" content="#000000" id="meta-theme-color">
 <script>
@@ -4701,16 +4685,17 @@ body.dark .mc-dot.current .mc-dot-ref{
   left:50%;transform:translateX(-50%);
   background:rgba(40,30,18,0.95);
   color:#f4ead5;
-  padding:10px 18px;border-radius:999px;
+  padding:10px 18px;border-radius:16px;
   font-size:13px;letter-spacing:0.5px;
   z-index:40;
   opacity:0;transition:opacity 0.2s;
   pointer-events:none;
-  max-width:90%;
-  white-space:nowrap;
-  overflow:hidden;text-overflow:ellipsis;
+  width:max-content;max-width:90%;
+  word-break:keep-all;text-align:center;
 }
 .toast.show{opacity:1;}
+.neul-wait{font-size:.85em;color:var(--text-dim);padding:4px 0;line-height:1.6;}
+.neul-wait button{font:inherit;margin-left:6px;padding:3px 10px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer;}
 
 /* ----------------- 백업 / 동기화 패널 ----------------- */
 #sync-overlay{
@@ -6019,52 +6004,117 @@ async function loadBible(){
 }
 
 // ===== 분리한 데이터 로더: 한 번 받으면 기기(Cache Storage)에 저장 → 이후 오프라인 사용 =====
-const NEUL_DATA_CACHE = 'neul-data-v1';
+const NEUL_DATA_CACHE = 'neul-data-v2';
+const NEUL_TIMEOUT = 90000;
+try{ if(window.caches) caches.delete('neul-data-v1'); }catch(e){}   // 검사 없이 저장했던 옛 보관함 비우기
 const NEUL_DATA = {   // 파일 내용을 바꾸면 ?v= 숫자를 올린다
   S:'data/saenew.json.gz?v=1', M:'data/hyundai.json.gz?v=1', orig:'data/orig.json.gz?v=1',
   hymn:'data/hymn.json.gz?v=1', gyodok:'data/gyodok.json.gz?v=1', font:'data/ridibatang.woff2?v=1'
 };
-async function neulFetchSave(key){
-  const url = NEUL_DATA[key]; let c = null;
-  try{ if(window.caches) c = await caches.open(NEUL_DATA_CACHE); }catch(e){}
-  if(c){ const hit = await c.match(url); if(hit) return hit; }
-  const r = await fetch(url);
-  if(!r.ok) throw new Error(url + ' ' + r.status);
-  if(c){ try{ await c.put(url, r.clone()); }catch(e){ console.warn('[저장 실패]', url, e); } }
-  return r;
-}
-async function neulData(key){
-  let u8 = new Uint8Array(await (await neulFetchSave(key)).arrayBuffer());
-  if(u8[0] === 0x1f && u8[1] === 0x8b){
-    return await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+// 내용이 맞는지 해석해 본다. 틀리면 예외 → 저장하지 않는다
+async function neulDecode(key, buf){
+  const u8 = new Uint8Array(buf);
+  if(key === 'font'){
+    if(String.fromCharCode(u8[0],u8[1],u8[2],u8[3]) !== 'wOF2') throw new Error('글꼴 형식 오류');
+    return true;
   }
-  return JSON.parse(new TextDecoder().decode(u8));
+  const d = (u8[0] === 0x1f && u8[1] === 0x8b)
+    ? await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
+    : JSON.parse(new TextDecoder().decode(u8));
+  const full = o => !!o && Object.keys(o).length > 0;
+  const ok = key === 'S' || key === 'M' ? !!d[key] && Object.keys(d[key]).length === 66
+           : key === 'orig' ? full(d.H) && full(d.N)
+           : key === 'gyodok' ? Array.isArray(d) && d.length > 0 : full(d);
+  if(!ok) throw new Error('내용 오류');
+  return d;
 }
-const neulPend = {};
+const neulGetting = {};
+function neulData(key){
+  if(neulGetting[key]) return neulGetting[key];
+  const p = (async () => {
+    const url = NEUL_DATA[key]; let c = null;
+    try{ if(window.caches) c = await caches.open(NEUL_DATA_CACHE); }catch(e){}
+    if(c){
+      const hit = await c.match(url);
+      if(hit){
+        try{ return await neulDecode(key, await hit.arrayBuffer()); }
+        catch(e){ console.warn('[저장본 손상 → 다시 받음]', url, e); await c.delete(url); }
+      }
+    }
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), NEUL_TIMEOUT);
+    try{
+      const r = await fetch(url, {cache:'no-cache', signal:ac.signal});
+      if(!r.ok) throw new Error(url + ' ' + r.status);
+      const buf = await r.arrayBuffer();
+      const d = await neulDecode(key, buf);
+      if(c){ try{ await c.put(url, new Response(buf, {headers:{'Content-Type': r.headers.get('Content-Type') || 'application/octet-stream'}})); }catch(e){ console.warn('[저장 실패]', url, e); } }
+      return d;
+    } finally { clearTimeout(timer); }
+  })();
+  neulGetting[key] = p;
+  p.then(() => delete neulGetting[key], () => delete neulGetting[key]);
+  return p;
+}
+const neulPend = {}, neulState = {};
 function neulEnsure(key){
   if(neulPend[key]) return neulPend[key];
+  neulState[key] = 'loading';
   return neulPend[key] = neulData(key).then(d => {
     if(key === 'S'){ fixStdText(d); Object.assign(bible.S, d.S); searchCache = null; }
     else if(key === 'M'){ Object.assign(bible.M, d.M); searchCache = null; }
     else if(key === 'hymn') HYMN_LYRICS = d;
     else if(key === 'gyodok') GYODOK = d;
+    neulState[key] = 'ok'; neulRefresh(key);
     return true;
-  }).catch(e => { delete neulPend[key]; console.warn('[데이터]', key, e); return false; });
+  }).catch(e => { delete neulPend[key]; neulState[key] = 'fail'; console.warn('[데이터]', key, e); neulRefresh(key); return false; });
+}
+// 자료가 도착(또는 실패)하면 보고 있는 화면과 검색 결과를 갱신
+function neulRefresh(key){
+  try{
+    const text = key === 'S' || key === 'M';
+    const view = String(state && state.view);
+    if(text && neulState[key] === 'ok' && searchState.query && searchState.results !== null && !searchState.searching)
+      searchState.results = doSearch(searchState.query, 100000, searchState.scope);
+    if(text && document.getElementById('nb-find')) nbFindRun();
+    const shown = text ? (col1Trans === key || col2Trans === key || view === 'search' || !!document.querySelector('#app .neul-wait')) : /hymn|antiphon|gyodok/.test(view);
+    if(!shown) return;
+    const y = window.scrollY, inp = document.querySelector('#app input[type="search"]');
+    const keep = inp && { id:inp.id, v:inp.value, f:document.activeElement === inp };
+    render();
+    if(keep && keep.id){ const n = document.getElementById(keep.id); if(n){ n.value = keep.v; if(keep.f) n.focus(); } }
+    window.scrollTo(0, y);
+  }catch(e){ console.warn('[갱신]', e); }
+}
+function neulMissing(scope){
+  return (scope === 'kjv' ? [] : scope === 'modern' ? ['M'] : scope === 'std' ? ['S'] : ['M','S']).filter(k => neulState[k] !== 'ok');
+}
+function neulNoticeHtml(keys){
+  if(!keys.length) return '';
+  const name = keys.map(k => k === 'M' ? '현대어' : '새번역').join('·');
+  const failed = keys.some(k => neulState[k] === 'fail');
+  return '<div class="neul-wait">' + (failed
+    ? name + ' 자료를 받지 못했습니다. <button type="button" data-neul-retry>다시 받기</button>'
+    : name + ' 불러오는 중…') + '</div>';
+}
+document.addEventListener('click', e => {
+  if(!(e.target.closest && e.target.closest('[data-neul-retry]'))) return;
+  e.preventDefault(); e.stopPropagation();
+  neulLoadExtras(); ['M','S'].forEach(neulRefresh);
+}, true);
+// AI 도구용: 새번역·현대어가 오기를 잠깐 기다린다
+function neulWaitText(){
+  return Promise.race([Promise.all(['S','M'].map(neulEnsure)), new Promise(res => setTimeout(res, 15000))]);
 }
 async function neulLoadExtras(){
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
   let ok = true;
-  for(const key of ['S','M','gyodok','hymn']){
-    const had = !!neulPend[key];
-    if(!await neulEnsure(key)){ ok = false; continue; }
-    const shown = (key === 'S' || key === 'M') ? (col1Trans === key || col2Trans === key)
-                : /hymn|antiphon|gyodok/.test(String(state && state.view));
-    if(shown && !had) render();
-  }
-  for(const key of ['orig','font']){ try{ await neulFetchSave(key); }catch(e){ ok = false; } }
+  const sel = ['S','M'].filter(k => k === col1Trans || k === col2Trans);
+  if((await Promise.all(sel.map(neulEnsure))).includes(false)) ok = false;
+  for(const key of ['S','M','gyodok','hymn']) if(!await neulEnsure(key)) ok = false;
+  for(const key of ['orig','font']){ try{ await neulData(key); }catch(e){ ok = false; } }
   try{
-    if(ok){ if(!localStorage.getItem('neulDataReady')){ localStorage.setItem('neulDataReady','1'); showToast('저장 완료 — 이제 인터넷 없이도 볼 수 있습니다'); } }
-    else{ localStorage.removeItem('neulDataReady'); showToast('일부 자료를 받지 못했습니다. 인터넷에 연결되면 다시 받습니다'); }
+    if(ok){ if(!localStorage.getItem('neulDataReady2')){ localStorage.setItem('neulDataReady2','1'); showToast('저장 완료 — 이제 인터넷 없이도 볼 수 있습니다'); } }
+    else{ localStorage.removeItem('neulDataReady2'); showToast('일부 자료를 받지 못했습니다. 인터넷에 연결되면 다시 받습니다'); }
   }catch(e){}
 }
 window.addEventListener('online', () => { if(bible && bible.S) neulLoadExtras(); });
@@ -6280,13 +6330,15 @@ async function xvFetchJson(url, fresh){
   let c = null;
   try{ if(window.caches) c = await caches.open('neul-xv-v1'); }catch(e){}
   if(c && !fresh){
-    try{ const r0 = await c.match(url); if(r0) return await r0.json(); }catch(e){}
+    const r0 = await c.match(url);
+    if(r0){ try{ return await r0.json(); }catch(e){ await c.delete(url); } }
   }
   try{
     const r = await fetch(url, {cache:'no-cache'});
     if(!r.ok) throw new Error(r.status);
-    if(c){ try{ await c.put(url, r.clone()); }catch(e){} }
-    return await r.json();
+    const d = await r.clone().json();
+    if(c){ try{ await c.put(url, r); }catch(e){} }
+    return d;
   }catch(e){
     if(c && fresh){ const r1 = await c.match(url); if(r1) return await r1.json(); }
     throw e;
@@ -9874,7 +9926,7 @@ function tombTime(tombs, store, id){
 }
 
 const SYNC_TIME_LS = 'syncLastTime';       // 마지막 동기화 시각
-const APP_BUILD = 'v1233-tts-pos';       // 코드 버전(새 파일 적용 여부 확인용)
+const APP_BUILD = 'v1235-lite-shared';       // 코드 버전(새 파일 적용 여부 확인용)
 const SYNC_DRIVE_LS = 'syncDriveEnabled';  // 구글 드라이브 동기화 사용 중인지(자동 동기화 켜짐)
 
 // 현재 기기의 모든 기록을 하나의 객체로 모은다
@@ -10248,7 +10300,7 @@ function syncFmtTime(iso){
 
 const GOOGLE_CLIENT_ID = '1018031801622-cn7l0cto7jvjbn273ktnnfokg01smj6i.apps.googleusercontent.com';
 const GOOGLE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
-const GDRIVE_FILENAME = 'neulsungyeong_lite_backup.json';
+const GDRIVE_FILENAME = 'neulsungyeong_backup.json';
 
 let _gReady = false;          // GIS 스크립트 로드 완료 여부
 let _gTokenClient = null;     // 토큰 클라이언트
@@ -12302,6 +12354,7 @@ function nbFindRun(){
         + escapeHtml(findBook(r.book)[2]) + ' ' + r.ch + ':' + r.vs + '</b><span>' + highlightFull(t || r.ktext, r.keywords) + '</span></button>';
     };
     out.innerHTML = '<p class="nbf-info">' + list.length.toLocaleString() + '건' + (list.length ? ' (구약 ' + ot.toLocaleString() + ' · 신약 ' + (list.length - ot).toLocaleString() + ')' : '') + '</p>';
+    out.insertAdjacentHTML('afterbegin', neulNoticeHtml(neulMissing(nbFindState.scope)));
     let shown = 0;
     const addMore = () => {
       out.insertAdjacentHTML('beforeend', list.slice(shown, shown + 100).map(row).join(''));
@@ -12543,8 +12596,8 @@ function buildChapterRows(bookNum, ch, vFrom, vTo){
     }
     rows += '<div class="vnum">'+v+dotHtml+'</div>';
     rows += '<div class="kjv"><span class="vtext">'+kbody+'</span></div>';
-    rows += '<div class="modern"><span class="vtext">'+mbody+'</span></div>';
-    rows += '<div class="std"><span class="vtext">'+sbody+'</span></div>';
+    rows += neulState.M === 'ok' ? '<div class="modern"><span class="vtext">'+mbody+'</span></div>' : '<div class="modern">'+(v === _vStart ? neulNoticeHtml(['M']) : '')+'</div>';
+    rows += neulState.S === 'ok' ? '<div class="std"><span class="vtext">'+sbody+'</span></div>' : '<div class="std">'+(v === _vStart ? neulNoticeHtml(['S']) : '')+'</div>';
     if(xSrc(col1Trans)) rows += xCellHtml('xa', col1Trans, bookNum, ch, v);
     if(xSrc(col2Trans)) rows += xCellHtml('xb', col2Trans, bookNum, ch, v);
     rows += '</div>';
@@ -12884,6 +12937,7 @@ function renderSearch(){
     </div>
     ${info}
   </div>
+  ${neulNoticeHtml(neulMissing(searchState.scope))}
   ${resultsHtml}
 </div>
 ${selBar}`;
@@ -13383,7 +13437,7 @@ function worshipImportFile(file){
 // --- A. 구글 드라이브 동기화 (appDataFolder, API 키 불필요) ---
 const GDRIVE_CLIENT_ID = '1018031801622-cn7l0cto7jvjbn273ktnnfokg01smj6i.apps.googleusercontent.com';   // ← 여기에 OAuth 클라이언트 ID
 const GDRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
-const GDRIVE_FILE = 'worship_lite_backup.json';
+const GDRIVE_FILE = 'worship_backup.json';
 let _gdriveToken = null;
 let _gisInited = false;
 
@@ -14417,6 +14471,7 @@ function sendReportToDev(r){
     orig: r.orig, edited: r.edited, note: r.note || '',
     at: new Date(r.ts || Date.now()).toLocaleString('ko-KR'),
     ua: navigator.userAgent,
+    id: String(r.ts || ''),
   };
   return fetch(REPORT_GAS_URL, {
     method:'POST', mode:'no-cors',
@@ -14598,7 +14653,8 @@ function openErrorReport(initSel){
       const bookName = bookRow ? bookRow[2] : ('책'+r.bk);
       return `<div class="rp-item">
         <div class="rp-item-head">
-          <span class="rp-item-loc">${escapeHtml(bookName)} ${r.ch}:${r.vs} <em>${reportVerLabel(r.ver)}</em>${REPORT_GAS_URL ? (r.sent ? '<i class="rp-badge rp-sent">전송됨</i>' : '<i class="rp-badge rp-pending">보류</i>') : ''}</span>
+          <span class="rp-item-loc">${escapeHtml(bookName)} ${r.ch}:${r.vs} <em>${reportVerLabel(r.ver)}</em>${REPORT_GAS_URL ? (r.sent ? '<i class="rp-badge rp-sent">전송 요청함</i>' : '<i class="rp-badge rp-pending">보류</i>') : ''}</span>
+          ${REPORT_GAS_URL && r.sent ? `<button class="rp-resend" data-idx="${i}">다시 보내기</button>` : ''}
           <button class="rp-item-del" data-idx="${i}" aria-label="삭제">×</button>
         </div>
         <div class="rp-item-diff"><span class="rp-x">${escapeHtml(r.orig)}</span><span class="rp-arrow">→</span><span class="rp-o">${escapeHtml(r.edited)}</span></div>
@@ -14631,6 +14687,13 @@ function openErrorReport(initSel){
     document.getElementById('rp-clear').onclick = () => {
       if(confirm('쌓인 신고를 모두 삭제할까요?')){ saveErrorReports([]); renderSaved(); toast('전체 삭제했습니다'); }
     };
+    $saved.querySelectorAll('.rp-resend').forEach(btn => {
+      btn.onclick = () => {
+        const r = loadErrorReports()[+btn.dataset.idx]; if(!r) return;
+        btn.disabled = true;
+        sendReportToDev(r).then(ok => { btn.disabled = false; toast(ok ? '다시 전송을 요청했습니다' : '전송하지 못했습니다. 인터넷을 확인해 주세요'); });
+      };
+    });
     $saved.querySelectorAll('.rp-item-del').forEach(btn => {
       btn.onclick = () => {
         const idx = +btn.dataset.idx;
@@ -14673,7 +14736,7 @@ function openErrorReport(initSel){
           const cur = loadErrorReports();
           const j = cur.findIndex(key);
           if(j >= 0){ cur[j].sent = true; saveErrorReports(cur); renderSaved(); }
-          toast('개발자에게 전송했습니다');
+          toast('전송을 요청했습니다(접수 여부는 확인할 수 없습니다)');
         }else{
           toast('전송 보류 — 인터넷 연결 시 자동 재전송됩니다');
         }
@@ -17478,8 +17541,8 @@ window.addEventListener('resize', () => {
 loadBible().then(async b => {
   b.S = {}; b.M = {};
   bible = b;
-  // 화면에 켜 둔 역본은 먼저 불러온 뒤 그린다
-  await Promise.all([col1Trans, col2Trans].filter(k => k === 'S' || k === 'M').map(neulEnsure));
+  // 내장된 개역개정으로 먼저 그리고, 켜 둔 역본은 뒤에서 받는다
+  [col1Trans, col2Trans].filter(k => k === 'S' || k === 'M').forEach(neulEnsure);
   applyNotesHidden();
   state = resolveState(state);
   render();
@@ -18553,6 +18616,11 @@ AIX.get_commentary = async function(a, log){
 };
 
 async function runTool(name, a, log){
+  await neulWaitText();
+  const out = await runToolInner(name, a, log), miss = neulMissing('all');
+  return (miss.length && typeof out === 'string') ? out + '\n(주의: ' + miss.map(k => k === 'M' ? '현대어' : '새번역').join('·') + ' 자료가 아직 없어 그 역본은 빠졌을 수 있습니다. 사용자에게 알리세요)' : out;
+}
+async function runToolInner(name, a, log){
   a = a || {};
   if(AIX[name]) return AIX[name](a, log);
   const needBk = () => { const b = resolveBook(a.book); if(!b) throw new Error('책 이름을 알아보지 못했습니다: ' + a.book); return b; };
