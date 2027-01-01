@@ -9189,7 +9189,15 @@ function ttsFindVerseEl(item){
 // 화면 최상단에 실제로 고정(sticky/fixed)되어 본문을 가리는 영역의 하단 y좌표를 구한다.
 // 클래스명 추측 대신 화면 상단 여러 지점을 직접 찍어(elementsFromPoint) 그 자리에 깔린
 // 고정 요소들의 하단을 모아 최댓값을 쓴다. → 레이아웃·화면비율과 무관하게 정확.
+let _ttsInset = null;   // 잰 값은 잠깐 재사용 (측정이 무겁다)
 function ttsTopInset(skipEl){
+  const key = window.innerWidth + 'x' + window.innerHeight + location.hash;
+  if(_ttsInset && _ttsInset.key === key && Date.now() - _ttsInset.at < 3000) return _ttsInset.v;
+  const v = ttsMeasureInset(skipEl);
+  _ttsInset = { key, at: Date.now(), v };
+  return v;
+}
+function ttsMeasureInset(skipEl){
   let inset = 0;
   const vw = NV.w();
   const xs = [NV.l + vw*0.5, NV.l + vw*0.18, NV.l + vw*0.82];   // 가운데 + 좌우 샘플
@@ -9363,7 +9371,6 @@ function ttsSpeakNext(){
     return;
   }
   const item = ttsState.queue[ttsState.curIdx];
-  ttsHighlight(ttsFindVerseEl(item));
   ttsUpdateBar();
   const u = new SpeechSynthesisUtterance(nbTtsRefs(item.text));
   u.lang = 'ko-KR';
@@ -9396,18 +9403,41 @@ function ttsSpeakNext(){
   };
   ttsState.current = u;
   window.speechSynthesis.speak(u);
+  // 소리를 먼저 내고, 화면 표시·스크롤은 그다음에
+  setTimeout(() => { if(ttsState.playing && mySeq === ttsState.speakSeq && myIdx === ttsState.curIdx) ttsHighlight(ttsFindVerseEl(item)); }, 0);
 
 }
 
 // 지금 화면에 보이는가(고정 헤더 아래·하단바 위에 한 줄 이상)
-function ttsOnScreen(el){
+function ttsOnScreen(el, inset){
   if(!el) return false;
-  const r = el.getBoundingClientRect(), top = ttsTopInset(el) - 14;
-  return r.height > 0 && r.bottom > top + Math.min(28, r.height) && r.top < window.innerHeight - 80 && r.right > 0 && r.left < window.innerWidth;
+  const r = el.getBoundingClientRect();
+  // 화면 밖이면 바로 제외 — 고정 헤더 측정(ttsTopInset)은 무거워서 꼭 필요할 때만 한다
+  if(!(r.height > 0 && r.bottom > 0 && r.top < window.innerHeight - 80 && r.right > 0 && r.left < window.innerWidth)) return false;
+  const top = (inset === undefined ? ttsTopInset(el) : inset) - 14;
+  return r.bottom > top + Math.min(28, r.height);
 }
 function ttsFirstVisible(queue){
-  const i = queue.findIndex(it => ttsOnScreen(ttsFindVerseEl(it)));
-  return i < 0 ? 0 : i;
+  // 절 블록·큐티 문단은 한 번만 모아 두고 찾는다 (긴 통독에서도 바로 시작)
+  const blocks = new Map();
+  document.querySelectorAll('.verse-block').forEach(el => {
+    const k = el.dataset.book + ':' + el.dataset.ch + ':' + el.dataset.vs;
+    if(!blocks.has(k)) blocks.set(k, el);
+  });
+  const qt = nbQtTtsEls();
+  let inset;
+  for(let i = 0; i < queue.length; i++){
+    const it = queue[i];
+    const el = it.kind === 'qt' ? qt[it.itIdx]
+      : (it.kind === 'verse' && it.vs !== 0) ? blocks.get(it.book + ':' + it.ch + ':' + it.vs)
+      : ttsFindVerseEl(it);
+    if(!el) continue;
+    const r = el.getBoundingClientRect();
+    if(r.bottom <= 0 || r.top >= window.innerHeight - 80) continue;
+    if(inset === undefined) inset = ttsTopInset(el);
+    if(ttsOnScreen(el, inset)) return i;
+  }
+  return 0;
 }
 
 function ttsStart(){
@@ -9949,7 +9979,7 @@ function tombTime(tombs, store, id){
 }
 
 const SYNC_TIME_LS = 'syncLastTime';       // 마지막 동기화 시각
-const APP_BUILD = 'v1249-lite-fast';       // 코드 버전(새 파일 적용 여부 확인용)
+const APP_BUILD = 'v1250-lite-tts';       // 코드 버전(새 파일 적용 여부 확인용)
 const SYNC_DRIVE_LS = 'syncDriveEnabled';  // 구글 드라이브 동기화 사용 중인지(자동 동기화 켜짐)
 
 // 현재 기기의 모든 기록을 하나의 객체로 모은다
