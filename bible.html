@@ -9949,7 +9949,7 @@ function tombTime(tombs, store, id){
 }
 
 const SYNC_TIME_LS = 'syncLastTime';       // 마지막 동기화 시각
-const APP_BUILD = 'v1247-lite-menu';       // 코드 버전(새 파일 적용 여부 확인용)
+const APP_BUILD = 'v1248-lite-hl';       // 코드 버전(새 파일 적용 여부 확인용)
 const SYNC_DRIVE_LS = 'syncDriveEnabled';  // 구글 드라이브 동기화 사용 중인지(자동 동기화 켜짐)
 
 // 현재 기기의 모든 기록을 하나의 객체로 모은다
@@ -13338,7 +13338,7 @@ function renderBookmarksList(){
   </div>
 </div></header>
 <div class="bm-tabs">
-  <button class="bm-tab${bmTab==='hl'?' active':''}" data-action="bm-tab" data-tab="hl">형광펜·밑줄 <span class="bm-tab-n">${list.length}</span></button>
+  <button class="bm-tab${bmTab==='hl'?' active':''}" data-action="bm-tab" data-tab="hl">형광펜 <span class="bm-tab-n">${list.length}</span></button>
   <button class="bm-tab${bmTab==='note'?' active':''}" data-action="bm-tab" data-tab="note">메모 <span class="bm-tab-n">${noteList.length}</span></button>
   <button class="bm-tab${bmTab==='med'?' active':''}" data-action="bm-tab" data-tab="med">묵상노트 <span class="bm-tab-n">${medList.length}</span></button>
 </div>
