@@ -3603,7 +3603,43 @@ body.dark .mc-day.done .mc-day-check{color:#15110d;}
 .nb-ico{ width:1.1em; height:1.1em; vertical-align:-0.18em; display:inline-block; }
 /* 끝까지 읽기 전 잠긴 '다음/완료' 버튼 */
 .bottom-nav #next-read-btn.next-locked{ opacity:0.4; }
-.bottom-nav #next-read-btn.next-locked:not([disabled])::before{ content:''; display:inline-block; width:11px; height:11px; margin-right:4px; vertical-align:-1px; background:currentColor; -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center/contain no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center/contain no-repeat; }
+/* 뷰어·원어 읽기 글자 크기 = 성경 본문과 같은 10단계 */
+body.fs-1 .nb-vw .nb-qt-side .nb-qt-text{ font-size:16px; }
+body.fs-1 main.nbo{ --nbo-fs:0.842; }
+body.fs-2 .nb-vw .nb-qt-side .nb-qt-text{ font-size:17.5px; }
+body.fs-2 main.nbo{ --nbo-fs:0.921; }
+body.fs-3 .nb-vw .nb-qt-side .nb-qt-text{ font-size:19px; }
+body.fs-3 main.nbo{ --nbo-fs:1.0; }
+body.fs-4 .nb-vw .nb-qt-side .nb-qt-text{ font-size:20px; }
+body.fs-4 main.nbo{ --nbo-fs:1.053; }
+body.fs-5 .nb-vw .nb-qt-side .nb-qt-text{ font-size:21px; }
+body.fs-5 main.nbo{ --nbo-fs:1.105; }
+body.fs-6 .nb-vw .nb-qt-side .nb-qt-text{ font-size:23px; }
+body.fs-6 main.nbo{ --nbo-fs:1.211; }
+body.fs-7 .nb-vw .nb-qt-side .nb-qt-text{ font-size:25.5px; }
+body.fs-7 main.nbo{ --nbo-fs:1.342; }
+body.fs-8 .nb-vw .nb-qt-side .nb-qt-text{ font-size:28px; }
+body.fs-8 main.nbo{ --nbo-fs:1.474; }
+body.fs-9 .nb-vw .nb-qt-side .nb-qt-text{ font-size:31.5px; }
+body.fs-9 main.nbo{ --nbo-fs:1.658; }
+body.fs-10 .nb-vw .nb-qt-side .nb-qt-text{ font-size:35px; }
+body.fs-10 main.nbo{ --nbo-fs:1.842; }
+body.fs-1 main.nbo .nbo-k{ font-size:16px; }
+body.fs-2 main.nbo .nbo-k{ font-size:17.5px; }
+body.fs-3 main.nbo .nbo-k{ font-size:19px; }
+body.fs-4 main.nbo .nbo-k{ font-size:20px; }
+body.fs-5 main.nbo .nbo-k{ font-size:21px; }
+body.fs-6 main.nbo .nbo-k{ font-size:23px; }
+body.fs-7 main.nbo .nbo-k{ font-size:25.5px; }
+body.fs-8 main.nbo .nbo-k{ font-size:28px; }
+body.fs-9 main.nbo .nbo-k{ font-size:31.5px; }
+body.fs-10 main.nbo .nbo-k{ font-size:35px; }
+/* 글꼴 버튼이 있는 뷰어 화면은 제목 폭을 좁혀 겹치지 않게 */
+.app-header-inner:has(.header-actions .font-controls) .nb-vw-htitle{ max-width:calc(100% - 236px); }
+/* 이전·다음 버튼 폭을 같게 해 재생 버튼이 늘 가운데 */
+.bottom-nav:not(.immersive-modebar) > #next-read-btn, .bottom-nav:has(> #next-read-btn) > button:first-child{ min-width:84px; }
+.bottom-nav:has(> #next-read-btn):not(.immersive-modebar){ gap:6px; }
+@media (max-width:374px){ .bottom-nav:not(.immersive-modebar) > #next-read-btn, .bottom-nav:has(> #next-read-btn) > button:first-child{ min-width:74px; } .bottom-nav:has(> #next-read-btn):not(.immersive-modebar){ gap:2px; } }
 .nb-redo:disabled{ opacity:0.3; }
 
 :root{ --mk-cross:#46708c; --mk-today:#c27250; }   /* 기본: 세이지 초록 + 테라코타 */
@@ -8439,6 +8475,9 @@ function fontGroup(){
   if(v === 'prayer' || v === 'antiphon' || v === 'antiphon-view') return 'prayer';
   // 검색
   if(v === 'search') return 'search';
+  // 뷰어·원어 읽기: 본문과 같은 −/+ 방식, 크기는 화면별로 따로 기억
+  if(v === 'viewer') return 'viewer';
+  if(v === 'orig') return 'orig';
   return 'reading';
 }
 function getFontIdx(group){
@@ -9428,7 +9467,8 @@ function ttsSpeakNext(){
   ttsUpdateBar();
   const u = new SpeechSynthesisUtterance(nbTtsRefs(item.text));
   u.lang = 'ko-KR';
-  if(ttsState.voice) u.voice = ttsState.voice;
+  // 아이폰은 음성을 직접 지정하면 소리가 안 나는 경우가 있어, 사용자가 고른 때에만 지정한다
+  if(ttsState.voice && (!/iPhone|iPad|iPod/.test(navigator.userAgent) || localStorage.getItem(TTS_VOICE_LS))) u.voice = ttsState.voice;
   u.rate = ttsState.rate;
   u.pitch = 1.0;
   // 이 발화가 속한 세대를 기억한다. 점프/정지로 세대가 바뀌면(=cancel로 강제
@@ -9494,6 +9534,15 @@ function ttsFirstVisible(queue){
   return 0;
 }
 
+// 첫 발화 전 정리. 아이폰(WebKit)은 빈 상태에서 cancel() 직후 speak()하면 소리를 삼키는 일이 있어
+// 읽는 중일 때만 취소한다. 그 밖의 브라우저는 cancel을 먼저 해야 말하는 경우가 있어 그대로 둔다.
+function ttsFlush(){
+  const s = window.speechSynthesis;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if(!ios || s.speaking || s.pending) s.cancel();
+  if(ios && s.paused) s.resume();
+}
+
 function ttsStart(){
   if(!ttsAvailable()){
     showToast('이 브라우저는 음성 읽기를 지원하지 않습니다');
@@ -9513,8 +9562,7 @@ function ttsStart(){
   ttsState.speakSeq++;   // 새 세션 시작 → 이전 잔여 발화 무효화
   ttsEnterMode();
   ttsUpdateButton();
-  // Some Android browsers won't speak unless we cancel first
-  window.speechSynthesis.cancel();
+  ttsFlush();
   ttsSpeakNext();
 }
 
@@ -10033,7 +10081,7 @@ function tombTime(tombs, store, id){
 }
 
 const SYNC_TIME_LS = 'syncLastTime';       // 마지막 동기화 시각
-const APP_BUILD = 'v1259-lite-swap';       // 코드 버전(새 파일 적용 여부 확인용)
+const APP_BUILD = 'v1264-lite-fontctl';       // 코드 버전(새 파일 적용 여부 확인용)
 const SYNC_DRIVE_LS = 'syncDriveEnabled';  // 구글 드라이브 동기화 사용 중인지(자동 동기화 켜짐)
 
 // 현재 기기의 모든 기록을 하나의 객체로 모은다
@@ -12317,7 +12365,7 @@ function nbVwSections(body){
 }
 function renderViewer(){
   const doc = state.doc && nbVwDocs().find(d => d.id === state.doc);
-  const head = t => '<header class="app-header"><div class="app-header-inner"><div class="nb-vw-htitle">' + t + '</div><span class="header-spacer"></span></div></header>';
+  const head = (t, fc) => '<header class="app-header"><div class="app-header-inner"><div class="nb-vw-htitle">' + t + '</div><span class="header-spacer"></span>' + (fc ? '<div class="header-actions"><div class="font-controls"><button data-action="font-down" aria-label="작게">−</button><span class="font-step">' + getFontIdx(fontGroup()) + '</span><button data-action="font-up" aria-label="크게">+</button></div></div>' : '') + '</div></header>';
   if(!doc){
     const docs = nbVwDocs(), busy = !!NBVW.busy;
     return head('뷰어') + `
@@ -12337,13 +12385,13 @@ function renderViewer(){
   ${docs.map(d => '<div class="nb-vw-item"><button data-vw="open" data-id="' + d.id + '"><b>' + escapeHtml(d.title || '제목 없음') + '</b><small>' + nbQtLabel(nbDayKey(new Date(d.ts))) + '</small></button><button data-vw="del" data-id="' + d.id + '" aria-label="삭제">✕</button></div>').join('')}
 </div>`;
   }
-  const size = nbQtFontSize(), raw = NBVW.raw && doc.src;
+  const raw = NBVW.raw && doc.src;
   const side = (raw ? [{ h:'원문', t:doc.src.split('\n') }] : nbVwSections(doc.body)).map((s, i) =>
-    '<section class="nb-qt-sec">' + (s.h ? '<h2><i>' + (i+1) + '</i>' + escapeHtml(s.h) + '</h2>' : '') + '<div class="nb-qt-text" style="font-size:' + size + 'px">' + nbVwBlocks(s.t.join('\n')) + '</div></section>').join('');
-  return head(escapeHtml(doc.title)) + `
+    '<section class="nb-qt-sec">' + (s.h ? '<h2><i>' + (i+1) + '</i>' + escapeHtml(s.h) + '</h2>' : '') + '<div class="nb-qt-text">' + nbVwBlocks(s.t.join('\n')) + '</div></section>').join('');
+  return head(escapeHtml(doc.title), true) + `
 <div class="nb-qt nb-vw">
   <div class="nb-qt-hero">
-    <div class="nb-qt-top"><span>뷰어</span><span class="nb-qt-fs"><button data-vw="fs" data-step="-1" aria-label="글자 작게">가−</button><button data-vw="fs" data-step="1" aria-label="글자 크게">가+</button></span></div>
+    <div class="nb-qt-top"><span>뷰어</span></div>
     <h1>${escapeHtml(doc.title)}</h1>
     ${doc.warn ? '<p>⚠ ' + doc.warn + '개 부분은 AI가 내용을 바꾸려 해서 원문 그대로 두었습니다.</p>' : ''}
   </div>
@@ -12376,7 +12424,6 @@ document.addEventListener('click', e => {
   else if(a === 'open'){ NBVW.raw = false; setView({view:'viewer', doc:b.dataset.id}); window.scrollTo(0, 0); }
   else if(a === 'list'){ stop(); setView({view:'viewer'}); window.scrollTo(0, 0); }
   else if(a === 'raw'){ stop(); NBVW.raw = !NBVW.raw; render(); window.scrollTo(0, 0); }
-  else if(a === 'fs'){ localStorage.setItem('qtFs', Math.min(28, Math.max(14, nbQtFontSize() + Number(b.dataset.step)))); nbRepaint(); }
   else if(a === 'del'){
     if(!confirm('이 원고를 지울까요?')) return;
     stop(); localStorage.setItem('nbViewerDel', JSON.stringify(Object.assign(nbVwDeleted(), { [b.dataset.id]:Date.now() })));
@@ -12563,8 +12610,7 @@ function nbStatusHtml(){
 // ===== 사이드 메뉴: 상단바가 있는 모든 화면의 맨 왼쪽 ☰ =====
 /* ===== 원어 읽기 (ai-data/ko · lex · lex_ko · occ) ===== */
 const NBO = { key:'', data:null, err:'', filter:'none', hi:0,
-  gloss:(function(){ try{ return localStorage.getItem('nbOrigGloss') !== '0'; }catch(e){ return true; } })(),
-  fs:(function(){ try{ return +localStorage.getItem('nbOrigFs') || 100; }catch(e){ return 100; } })() };
+  gloss:(function(){ try{ return localStorage.getItem('nbOrigGloss') !== '0'; }catch(e){ return true; } })() };
 const nboJson = p => window.__neulGen.aidJson(p);
 const nboStrong = c => { const m = /^([HG])0*(\d+)/.exec(c || ''); return m ? { t:m[1], n:m[2].padStart(4,'0') } : null; };
 const nboRefName = r => { const p = r.split('.'); return findBook(+p[0])[2] + ' ' + p[1] + ':' + p[2]; };
@@ -12608,9 +12654,16 @@ function renderOrig(){
 <header class="app-header"><div class="app-header-inner">
   <h1><span class="h1-link" data-action="title-nav" role="button" tabindex="0">${escapeHtml(bk[2])}<br><span class="h1-ch">${c}${b===19?'편':'장'}</span></span></h1>
   <span class="header-spacer"></span>
+  <div class="header-actions">
+    <div class="font-controls">
+      <button data-action="font-down" aria-label="작게">−</button>
+      <span class="font-step">${getFontIdx(fontGroup())}</span>
+      <button data-action="font-up" aria-label="크게">+</button>
+    </div>
+  </div>
 </div></header>
-<main class="nbo${NBO.gloss?' gloss':''}" style="--nbo-fs:${NBO.fs/100}">
-  <div class="nbo-top"><span>원어 읽기</span><span class="nb-qt-fs"><button data-o="fs" data-d="-10" aria-label="글자 작게">가−</button><button data-o="fs" data-d="10" aria-label="글자 크게">가+</button></span></div>
+<main class="nbo${NBO.gloss?' gloss':''}">
+  <div class="nbo-top"><span>원어 읽기</span></div>
   <nav class="nbo-tools" aria-label="원어 도구"><button data-o="gloss" class="${NBO.gloss?'on':''}" aria-pressed="${NBO.gloss}">뜻 함께 보기</button><button data-o="saved">복습함${saved?' <em>'+saved+'</em>':''}</button></nav>
   <nav class="nbo-tools" aria-label="문법 강조"><span>문법 강조</span>${chip('none','없음')}${chip('verb','동사')}${chip('noun','명사')}${chip('ptc','분사')}${chip('inf','부정사')}</nav>
   ${body}
@@ -12680,7 +12733,6 @@ document.addEventListener('click', e => {
   if(o === 'retry'){ NBO.key = ''; return nboPaint(); }
   if(o === 'gloss'){ NBO.gloss = !NBO.gloss; nboStore('nbOrigGloss', NBO.gloss ? '1' : '0'); return nboPaint(); }
   if(o === 'filter'){ NBO.filter = t.dataset.f; NBO.hi = 0; return nboPaint(); }
-  if(o === 'fs'){ NBO.fs = Math.max(80, Math.min(180, NBO.fs + (+t.dataset.d))); nboStore('nbOrigFs', NBO.fs); NBO.hi = 0; return nboPaint(); }
   if(o === 'more'){ const n = +t.dataset.n, box = t.parentNode; t.remove(); box.insertAdjacentHTML('beforeend', nboRefs(sheet._refs, n)); return; }
   if(o === 'hide'){ const on = sheet.classList.toggle('hide'); t.textContent = on ? '뜻 모두 보기' : '뜻 가리고 복습하기'; sheet.querySelectorAll('.nbo-card.show').forEach(x => x.classList.remove('show')); return; }
   if(o === 'reveal') return void t.classList.toggle('show');
