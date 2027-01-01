@@ -7405,8 +7405,8 @@ function menuIcon(name){
       return s+'<path d="M5 19c0-8 6-13 14-14 0 8-5 14-14 14Z"/><path d="M5 19c3-4 6-6 10-8"/>'+e;
     case 'music': // 찬송가
       return s+'<path d="M9 18V6l10-2v12"/><circle cx="6" cy="18" r="2.5"/><circle cx="16" cy="16" r="2.5"/>'+e;
-    case 'mic': // 경배찬양
-      return s+'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>'+e;
+    case 'mic': // 경배찬양 — 8분음표 하나
+      return s+'<ellipse cx="9" cy="17.5" rx="3.6" ry="2.9"/><path d="M12.6 17.5V3.5c.6 3 5.9 3.8 5.4 9"/>'+e;
     case 'clock': // 연대순
       return s+'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.2l3.5 2"/>'+e;
     case 'flag': // 늘사랑 100일
@@ -10081,7 +10081,7 @@ function tombTime(tombs, store, id){
 }
 
 const SYNC_TIME_LS = 'syncLastTime';       // 마지막 동기화 시각
-const APP_BUILD = 'v1264-lite-fontctl';       // 코드 버전(새 파일 적용 여부 확인용)
+const APP_BUILD = 'v1269-lite-note';       // 코드 버전(새 파일 적용 여부 확인용)
 const SYNC_DRIVE_LS = 'syncDriveEnabled';  // 구글 드라이브 동기화 사용 중인지(자동 동기화 켜짐)
 
 // 현재 기기의 모든 기록을 하나의 객체로 모은다
