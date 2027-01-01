@@ -830,7 +830,8 @@ body.dark .cover-screen .start-btn{color:#10130f;box-shadow:0 8px 24px rgba(0,0,
 .cover-screen .install-btn:active{background:var(--bg-hover);}
 
 /* 뷰어 */
-.nb-vw-htitle{ font-family:var(--ui-font); font-weight:700; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; padding:0 8px; }
+.nb-vw-htitle{ font-family:var(--ui-font); font-weight:700; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; padding:0 8px;
+  position:absolute; left:50%; transform:translateX(-50%); max-width:calc(100% - 170px); pointer-events:none; }
 body:has(.nb-vw-chat) #ai-fab{ display:none; }   /* 뷰어 첫 화면은 입력창이 따로 있고, 목록의 삭제 버튼을 가린다 */
 .nb-vw-chat{ border:1px solid var(--line); border-radius:24px; background:var(--bg-card); box-shadow:0 4px 18px rgba(0,0,0,.07); padding:12px 12px 10px; }
 .nb-vw-chat textarea{ display:block; width:100%; box-sizing:border-box; border:0; outline:0; resize:none; background:transparent; color:var(--text); padding:4px 6px 8px; font-family:var(--ui-font); font-size:16px; line-height:1.6; min-height:84px; }
@@ -3591,6 +3592,45 @@ body.dark .mc-day.done{color:#15110d;}
 .mc-day.done .mc-day-check{color:#fff;}
 body.dark .mc-day.done .mc-day-check{color:#15110d;}
 
+/* 통독표의 읽음 표시: V 없이 옅은 음영과 테두리만 (칸 높이가 변하지 않게) */
+.ns-day-check, .mc-day-check{ display:none !important; }
+.ns-day.done, .mc-day.done, body.dark .ns-day.done, body.dark .mc-day.done, .plan-ch.read, body.dark .plan-ch.read{
+  background:color-mix(in srgb, var(--gold) 14%, var(--bg-card));
+  border:2px solid var(--gold); color:var(--gold); font-weight:700;
+}
+.ns-day.done .ns-day-num, .mc-day.done .mc-day-num{ color:var(--gold); }
+
+.nb-ico{ width:1.1em; height:1.1em; vertical-align:-0.18em; display:inline-block; }
+/* 끝까지 읽기 전 잠긴 '다음/완료' 버튼 */
+.bottom-nav #next-read-btn.next-locked{ opacity:0.4; }
+.bottom-nav #next-read-btn.next-locked:not([disabled])::before{ content:''; display:inline-block; width:11px; height:11px; margin-right:4px; vertical-align:-1px; background:currentColor; -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center/contain no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center/contain no-repeat; }
+.bottom-nav .nb-redo:disabled{ opacity:0.3; }
+
+:root{ --mk-cross:#46708c; --mk-today:#c27250; }   /* 기본: 세이지 초록 + 테라코타 */
+body.dark{ --mk-cross:#8fb4cc; --mk-today:#e0a17a; }   /* 다크: 살구색 */
+/* 테마마다 배경·강조색에 맞춘 표시색 */
+body.theme-paper{ --mk-cross:#42657c; --mk-today:#9d4038; }   /* 종이: 인주색 */
+body.theme-snow{ --mk-cross:#2f7d7a; --mk-today:#c08a34; }   /* 흰청: 남색 + 금색 */
+body.theme-navy{ --mk-cross:#7fc8c4; --mk-today:#e6c078; }   /* 네이비: 은은한 금색 */
+body.theme-eyecare{ --mk-cross:#93afbd; --mk-today:#9dbb8c; }   /* 눈보호: 자극 없는 연두 */
+body.theme-eink{ --mk-cross:#000; --mk-today:#000; }
+body.theme-eink.dark{ --mk-cross:#fff; --mk-today:#fff; }
+.mc-day .mc-day-num, .mc-day.has-multi .mc-day-num, .mc-day.has-pingpong .mc-day-num{ font-family:var(--ui-font); font-size:13px; font-weight:600; }
+.mc-day .mc-day-num{ color:var(--text-soft); }
+.mc-day.has-multi .mc-day-num, body.dark .mc-day.has-multi .mc-day-num{ color:var(--text); }
+.mc-day.has-pingpong .mc-day-num{ color:var(--mk-cross); }
+.ns-day .ns-day-num{ font-family:var(--ui-font); }
+body.theme-eink .mc-day.has-pingpong .mc-day-num{ text-decoration:underline; text-underline-offset:3px; }
+.mc-day.nb-today, .ns-day.nb-today, .mc-day.done.nb-today, .ns-day.done.nb-today, body.dark .mc-day.done.nb-today, body.dark .ns-day.done.nb-today{ border:2px solid var(--mk-today); }
+body.theme-eink .mc-day.nb-today, body.theme-eink .ns-day.nb-today, body.theme-eink .chrono-legend b.now{ border-style:dashed !important; }
+.chrono-legend{ display:flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; margin:0 2px 14px; font-family:var(--ui-font); font-size:12px; color:var(--text-dim); }
+.chrono-legend span{ display:inline-flex; align-items:center; gap:5px; }
+.chrono-legend b{ display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; box-sizing:border-box; border:1px solid var(--line); border-radius:6px; background:var(--bg-card); font-weight:600; color:var(--text-soft); }
+.chrono-legend b.multi{ color:var(--text); }
+.chrono-legend b.cross{ color:var(--mk-cross); }
+.chrono-legend b.now{ border:2px solid var(--mk-today); }
+body.theme-eink .chrono-legend b.cross{ text-decoration:underline; }
+
 /* ===== 찬송가 모드 ===== */
 .hymn-index-screen{
   display:flex;flex-direction:column;
@@ -3613,9 +3653,10 @@ body.dark .mc-day.done .mc-day-check{color:#15110d;}
 }
 /* 돋보기 아이콘 */
 .hymn-search-box::before{
-  content:"🔍";
-  position:absolute;left:14px;top:50%;transform:translateY(-50%);
-  font-size:16px;opacity:0.7;pointer-events:none;z-index:1;
+  content:"";
+  position:absolute;left:15px;top:50%;transform:translateY(-50%);
+  width:17px;height:17px;background:var(--text-soft);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center/contain no-repeat;pointer-events:none;z-index:1;
 }
 .hymn-search-box input{
   flex:1;min-width:0;border:1.5px solid var(--gold);background:var(--bg-card);
@@ -5782,10 +5823,13 @@ body.theme-eink .nb-drawer{ border-right:2px solid #000; transition:none; }
 .nb-drawer nav [hidden]{ display:none !important; }
 .nb-ai{ margin-left:auto; padding:3px 9px; border-radius:99px; background:var(--gold); color:var(--bg); font-style:normal; font-size:11px; font-weight:800; }
 .qt-btn .nb-ai{ margin-left:8px; }
+.nb-drawer nav button .nb-ai{ margin-left:-6px; }   /* 메뉴의 AI 표시는 글자 바로 옆에 */
+.nb-drawer nav button span{ flex:0 0 auto; }
 .qt-btn .nb-ai[hidden]{ display:none; }
 .nb-qt-nav{ flex:1; display:flex; justify-content:center; align-items:center; gap:6px; min-width:0; }
 .nb-qt-nav button{ border:0; background:transparent; font-family:var(--ui-font); color:var(--text); }
-.nb-qt-spacer{ width:34px; flex:none; }
+.nb-qt-spacer{ width:36px; flex:none; }
+.nb-qt-header .app-header-inner:has([data-find]) .nb-qt-spacer{ display:none; }   /* 검색 버튼이 있으면 빈칸 불필요 */
 .nb-qt-arrow{ width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; padding:0; }
 .nb-qt-arrow:active{ background:var(--bg-hover); }
 .nb-qt-arrow:disabled{ opacity:.2; }
@@ -5952,6 +5996,8 @@ body.theme-eink .nb-qt-state i{ animation:none; }
 .link-body p{ margin:12px 2px; font-size:.8rem; line-height:1.7; color:var(--text-soft); }
 .link-body .link-merge{ width:100%; font:inherit; font-weight:700; font-size:.9rem; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--bg-card); color:var(--gold); cursor:pointer; }
 .app-header-inner > [data-find]{ margin-left:auto; }
+.app-header-inner > .icon-btn.nb-left{ margin-left:0; }
+@media (max-width:420px){ .app-header-inner > .icon-btn.nb-left{ width:32px; min-width:32px; padding-left:0; padding-right:0; } }
 .app-header-inner > [data-find] + .header-actions{ margin-left:6px; }
 #nb-find{ position:fixed; inset:0; z-index:4000; background:rgba(0,0,0,.35); display:flex; justify-content:center; align-items:flex-start; }
 .nbf-box{ width:100%; max-width:640px; max-height:82vh; max-height:82dvh; display:flex; flex-direction:column; background:var(--bg); color:var(--text); border-radius:0 0 20px 20px; box-shadow:var(--shadow-lg); padding:calc(10px + env(safe-area-inset-top)) 14px 12px; font-family:var(--ui-font); }
@@ -7323,6 +7369,14 @@ function menuIcon(name){
       return s+'<path d="M5 19c0-8 6-13 14-14 0 8-5 14-14 14Z"/><path d="M5 19c3-4 6-6 10-8"/>'+e;
     case 'music': // 찬송가
       return s+'<path d="M9 18V6l10-2v12"/><circle cx="6" cy="18" r="2.5"/><circle cx="16" cy="16" r="2.5"/>'+e;
+    case 'mic': // 경배찬양
+      return s+'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>'+e;
+    case 'clock': // 연대순
+      return s+'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.2l3.5 2"/>'+e;
+    case 'flag': // 늘사랑 100일
+      return s+'<path d="M6 21V4M6 5h11l-2.5 4L17 13H6"/>'+e;
+    case 'doc': // 뷰어
+      return s+'<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>'+e;
     case 'pray': // 주기도문·사도신경 — 십자가가 있는 펼친 책
       return s+'<path d="M3 5.5C5.5 4 8.5 4 12 5.5v13C8.5 17 5.5 17 3 18.5Z"/><path d="M21 5.5C18.5 4 15.5 4 12 5.5v13c3.5-1.5 6.5-1.5 9 0Z"/><path d="M12 2.5v2.6M10.8 3.6h2.4"/>'+e;
     case 'antiphon': // 교독문 — 펼친 두루마리/대화
@@ -7522,7 +7576,7 @@ function pushRecentRead(s){
       mode = 'ns';
       ctx = { day: s.ns.day };
     } else if(s.cr && s.cr.day != null){
-      plan = '연대기 ' + s.cr.day + '일차';
+      plan = '연대순 ' + s.cr.day + '일차';
       mode = 'cr';
       ctx = { day: s.cr.day };
     }
@@ -9979,7 +10033,7 @@ function tombTime(tombs, store, id){
 }
 
 const SYNC_TIME_LS = 'syncLastTime';       // 마지막 동기화 시각
-const APP_BUILD = 'v1250-lite-tts';       // 코드 버전(새 파일 적용 여부 확인용)
+const APP_BUILD = 'v1258-lite-tone';       // 코드 버전(새 파일 적용 여부 확인용)
 const SYNC_DRIVE_LS = 'syncDriveEnabled';  // 구글 드라이브 동기화 사용 중인지(자동 동기화 켜짐)
 
 // 현재 기기의 모든 기록을 하나의 객체로 모은다
@@ -12269,7 +12323,7 @@ function renderViewer(){
     return head('뷰어') + `
 <div class="nb-qt nb-vw">
   <div class="nb-vw-chat">
-    ${NBVW.file ? '<div class="nb-vw-att"><span>📄 ' + escapeHtml(NBVW.file.name) + '</span><button data-vw="nofile" aria-label="파일 빼기">✕</button></div>' : ''}
+    ${NBVW.file ? '<div class="nb-vw-att"><span><svg class="nb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg> ' + escapeHtml(NBVW.file.name) + '</span><button data-vw="nofile" aria-label="파일 빼기">✕</button></div>' : ''}
     <textarea id="vw-text" rows="3" placeholder="${NBVW.file ? '요청할 것이 있으면 적어 주세요 (없어도 됩니다)' : '설교문을 붙여넣으세요'}">${escapeHtml(NBVW.text)}</textarea>
     <div class="nb-vw-bar">
       <label class="nb-vw-plus" title="PDF·텍스트 파일 첨부" aria-label="파일 첨부">＋<input id="vw-file" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain" hidden></label>
@@ -12408,7 +12462,7 @@ function renderQt(){
   </div>
   <button class="nav-mid tts-btn${ttsState.playing && !ttsState.paused ? ' tts-blink' : ''}" data-action="toggle-tts" aria-label="읽어주기 재생 / 일시정지">${ttsIcon()}</button>
   <div class="nav-mid-slot">
-    <button class="nav-mid tts-mid-default" type="button" data-find title="성구검색" aria-label="성구검색">${NB_FIND_ICON}</button>
+    <button class="nav-mid tts-mid-default nb-redo" type="button" data-action="qt-redo" data-ask="1" title="AI 해설 다시 만들기" aria-label="AI 해설 다시 만들기"${c && !NBQT.busy ? '' : ' disabled'}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 9A8 8 0 0 0 5 8.5M4.5 15A8 8 0 0 0 19 15.5"/><path d="M5 4v4.5h4.5M19 20v-4.5h-4.5"/></svg></button>
     <button class="nav-mid tts-rate-btn tts-mid-rate" data-action="tts-rate-up" aria-label="재생 속도 빠르게">${ttsRateUpContent()}</button>
   </div>
   <button data-action="qt-step" data-step="1"${nbQtShift(day,1)>b?' disabled':''}>다음 날 ▶</button>
@@ -12500,7 +12554,7 @@ function nbStatusHtml(){
   const add = (act, name, done, total, unit) => { if(done > 0) plans.push('<button data-action="'+act+'"><span>'+name+'</span><small>'+done+' / '+total+unit+' · '+(100*done/total).toFixed(done*100<total*10?1:0)+'%</small><em><b style="width:'+Math.max(2,Math.min(100,100*done/total))+'%"></b></em></button>'); };
   try{ const total = bible.B.reduce((a,b) => a+b[3], 0); add('plan','통독표', Math.min(total, Object.keys(getReadMap()).length), total, '장'); }catch(e){}
   try{ const mc = getMcMap(); add('mccheyne','맥체인', bible.C.filter(([m,d,ps]) => ps.every((x,i) => mc[mcKey(m,d,i)])).length, bible.C.length, '일'); }catch(e){}
-  try{ const cr = getCrDone(); let c = 0; for(let d=1; d<=365; d++) if(cr[d]) c++; add('chrono','연대기 통독', c, 365, '일'); }catch(e){}
+  try{ const cr = getCrDone(); let c = 0; for(let d=1; d<=365; d++) if(cr[d]) c++; add('chrono','연대순 통독', c, 365, '일'); }catch(e){}
   try{ add('neulsarang','100일 통독', nsCompletedDays(), 100, '일'); }catch(e){}
   return '<section class="nb-status"><h2>'+title+'</h2><p class="nb-cheer">'+cheer+'</p><p>'+sub+'</p><ol>'+week+'</ol>'
     + '<div class="nb-plans">'+(plans.join('') || '<button data-action="plan"><span>통독을 시작하면 달성률이 여기에 표시됩니다</span></button>')+'</div></section>';
@@ -12719,19 +12773,19 @@ function nbDrawerHtml(){
     + item('books','pray','성경', v==='books'||v==='chapters'||v==='reading')
     + item('hymn','music','찬송가', v.indexOf('hymn')===0)
     + item('prayer','antiphon','주기도·교독문', v==='prayer'||v.indexOf('antiphon')===0)
-    + item('worship','music','경배찬양', v.indexOf('worship')===0)
+    + item('worship','mic','경배찬양', v.indexOf('worship')===0)
     + '<h3>성경읽기</h3>'
     + item('orig','scroll','원어 읽기', v==='orig')
     + item('mccheyne','cross','맥체인 성경읽기', v.indexOf('mccheyne')===0)
-    + item('neulsarang','plan','늘사랑 100일 통독', v.indexOf('neulsarang')===0)
-    + item('chrono','scroll','연대순 성경읽기', v==='chrono')
+    + item('neulsarang','flag','늘사랑 100일 통독', v.indexOf('neulsarang')===0)
+    + item('chrono','clock','연대순 성경읽기', v==='chrono')
     + '<h3>경건</h3>'
     + item('search','search','성구검색', v==='search')
     + item('bookmarks','bookmark','북마크', v==='bookmarks')
     + item('plan','plan','통독표', v==='plan')
     + '<a href="https://www.du.plus/duranno.com/qt" target="_blank" rel="noopener noreferrer" data-qt'+(nbQtReady()?' hidden':'')+'>'+menuIcon('leaf')+'<span>생명의 삶</span></a>'
     + '<button data-action="qt-ai" data-qtai'+(v==='qt'?' class="on" aria-current="page"':'')+(nbQtReady()?'':' hidden')+'>'+menuIcon('leaf')+'<span>생명의 삶</span><em class="nb-ai">AI</em></button>'
-    + item('viewer','scroll','뷰어', v==='viewer')
+    + item('viewer','doc','뷰어', v==='viewer')
     + '</nav><div class="nb-dfoot"><button data-action="open-more">설정</button><button data-action="go-home">표지로</button></div></aside>';
 }
 function nbInstallMenu(app){
@@ -12746,6 +12800,15 @@ function nbInstallMenu(app){
     const sp = bar.querySelector(':scope > .header-spacer'), ac = bar.querySelector(':scope > .header-actions');
     if(sp) sp.outerHTML = fb; else if(ac) ac.insertAdjacentHTML('beforebegin', fb); else bar.insertAdjacentHTML('beforeend', fb);
   }
+  // 검색 아이콘은 뒤로가기(없으면 메뉴) 옆에 둔다(동기화는 원래 자리). 생명의 삶은 날짜가 가운데라 그대로
+  if(state.view !== 'qt'){
+    let at = bar.querySelector(':scope > [aria-label="상위로"]') || bar.querySelector(':scope > .nb-menu');
+    bar.querySelectorAll('[data-find]').forEach(el => { el.classList.add('nb-left'); at.after(el); at = el; });
+  }
+  // 오른쪽은 어느 화면이나 '동기화 → 글자 크기' 순서 (글자 크기가 맨 끝)
+  { const sync = bar.querySelector('[aria-label*="동기화"]'), minus = bar.querySelector('[aria-label="작게"]');
+    if(sync && minus){ let box = minus; while(box.parentElement !== bar && !box.parentElement.contains(sync)) box = box.parentElement;
+      if(sync.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_PRECEDING) box.before(sync); } }
   app.insertAdjacentHTML('beforeend', nbDrawerHtml());
 }
 
@@ -13357,7 +13420,7 @@ function renderBookmarksList(){
 <header class="app-header"><div class="app-header-inner">
   <button class="icon-btn" data-action="back" aria-label="상위로">${upIcon()}</button>
   <button class="icon-btn" data-action="books" aria-label="전체 목차" title="성경 전체 목차">${homeIcon()}</button>
-  <h1>나의 기록</h1>
+  <h1>북마크</h1>
   <div class="header-actions">
     <div class="font-controls">
       <button data-action="font-down" aria-label="작게">−</button>
@@ -13442,7 +13505,7 @@ function renderNeulsarang(){
   let cells = '';
   for(const [day, range] of NEULSARANG_100){
     const isDone = nsDayDone(day);
-    const cls = 'ns-day' + (isDone ? ' done' : '');
+    const cls = 'ns-day' + (isDone ? ' done' : '') + (day === (NEULSARANG_100.find(e => !nsDayDone(e[0])) || [])[0] ? ' nb-today' : '');
     cells += `<button class="${cls}" data-action="ns-day" data-d="${day}">
       <span class="ns-day-num">${day}</span>
       ${isDone ? '<span class="ns-day-check">✓</span>' : ''}
@@ -13517,10 +13580,10 @@ function renderNeulsarangDay(){
   <div class="mc-date-card">
     <div class="mc-date-label">늘사랑교회 · 100일 통독</div>
     <div class="mc-date-big">${day}일차</div>
-    <div style="font-size:14px;color:var(--text-dim);margin-top:4px;">📖 ${escapeHtml(range)} · ${doneCnt}/${chapters.length}장</div>
+    <div style="font-size:14px;color:var(--text-dim);margin-top:4px;"><svg class="nb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5C5.5 4 8.5 4 12 5.5v13C8.5 17 5.5 17 3 18.5ZM21 5.5C18.5 4 15.5 4 12 5.5v13c3.5-1.5 6.5-1.5 9 0Z"/></svg> ${escapeHtml(range)} · ${doneCnt}/${chapters.length}장</div>
     <div class="plan-bar" style="margin-top:8px;"><div class="plan-bar-fill" style="width:${pct.toFixed(1)}%"></div></div>
   </div>
-  <button class="read-day-btn" data-action="ns-open" data-d="${day}">📖 오늘 본문 모두 읽기</button>
+  <button class="read-day-btn" data-action="ns-open" data-d="${day}"><svg class="nb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5C5.5 4 8.5 4 12 5.5v13C8.5 17 5.5 17 3 18.5ZM21 5.5C18.5 4 15.5 4 12 5.5v13c3.5-1.5 6.5-1.5 9 0Z"/></svg> 오늘 본문 모두 읽기</button>
   <div class="day-ch-label">장별로 이동</div>
   ${items}
 </div>`;
@@ -14868,7 +14931,7 @@ function goToChronoForSelection(){
   if(!first) return;
   const day = findChronoDayForVerse(first.b, first.c, first.v);
   if(day == null){
-    showToast('연대기 통독표에서 찾을 수 없습니다');
+    showToast('연대순 통독표에서 찾을 수 없습니다');
     return;
   }
   setView({ view:'reading', cr:{ day: day }, targetVs: first.v, targetBook: first.b, targetCh: first.c });
@@ -15389,7 +15452,7 @@ function renderChrono(){
       if(entry?.events) for(const ev of entry.events) for(const row of (ev.rows||[])) allRefs.push(...(row.refs||[]));
       const uniqueBooks = new Set(allRefs.map(r=>r[0])).size;
       const hasMulti = !hasPingpong && uniqueBooks >= 2;
-      cells += '<button class="mc-day'+(isDone?' done':'')+(hasPingpong?' has-pingpong':'')+(hasMulti?' has-multi':'')+'" data-action="cr-day" data-d="'+d+'">'
+      cells += '<button class="mc-day'+(d===crTodayDay()?' nb-today':'')+(isDone?' done':'')+(hasPingpong?' has-pingpong':'')+(hasMulti?' has-multi':'')+'" data-action="cr-day" data-d="'+d+'">'
         +'<span class="mc-day-num">'+d+'</span>'
         +(isDone?'<span class="mc-day-check">✓</span>':'')+'</button>';
     });
@@ -15400,7 +15463,7 @@ function renderChrono(){
 <header class="app-header"><div class="app-header-inner">
   <button class="icon-btn" data-action="back" aria-label="상위로">${upIcon()}</button>
   <button class="icon-btn" data-action="books" aria-label="전체 목차" title="성경 전체 목차">${homeIcon()}</button>
-  <h1>연대기 통독</h1>
+  <h1>연대순 성경읽기</h1>
   <div class="header-actions"><div class="font-controls">
     <button data-action="font-down" aria-label="작게">−</button>
     <span class="font-step">${getFontIdx(fontGroup())}</span>
@@ -15409,7 +15472,7 @@ function renderChrono(){
 </div></header>
 <div class="plan-screen">
   <div class="plan-progress">
-    <div class="plan-progress-label">연대기 통독 진행률</div>
+    <div class="plan-progress-label">연대순 통독 진행률</div>
     <div class="plan-progress-num">${completed} / ${totalDays} 일<span class="pct">${pct.toFixed(1)}%</span></div>
     <div class="plan-bar"><div class="plan-bar-fill" style="width:${pct.toFixed(2)}%"></div></div>
   </div>
@@ -15417,10 +15480,8 @@ function renderChrono(){
     창조부터 계시록까지 사건이 일어난 순서대로 1년 동안 통독합니다.<br>
     날짜를 누르면 그날 본문이 선택한 역본으로 이어서 나타납니다.
   </div>
-  <div class="chrono-legend" style="margin:0 2px 16px 2px;padding:10px 14px;background:var(--bg-card);border-radius:10px;border:1px solid var(--line);">
-    날짜 표기 중 <span style="font-family:'Noto Serif KR','Gowun Batang',serif;color:var(--text);">명조 표기</span>는 그날 성경 구성이 <span style="font-family:'Noto Serif KR','Gowun Batang',serif;color:var(--text);">단일 권으로 구성</span>되어 있을 경우,
-    <span style="font-family:var(--bible-font);font-weight:600;color:var(--text);">리디바탕체</span>는 <span style="font-family:var(--bible-font);font-weight:600;color:var(--text);">여러 권이 연대별로 배치</span>되어 있을 경우,
-    <span style="font-family:'Noto Sans KR','Apple SD Gothic Neo',sans-serif;font-weight:600;color:var(--gold-light);">고딕체</span>는 <span style="font-family:'Noto Sans KR','Apple SD Gothic Neo',sans-serif;font-weight:600;color:var(--gold-light);">절이 교차되며 복합적으로 배치</span>된 경우에 해당 폰트와 색으로 구분해 놓았습니다.
+  <div class="chrono-legend">
+    <span><b>1</b>한 권</span><span><b class="multi">1</b>여러 권</span><span><b class="cross">1</b>병행 본문</span><span><b class="now">1</b>오늘</span>
   </div>
   <div class="plan-actions">
     <button data-action="cr-reset">초기화</button>
@@ -15460,7 +15521,8 @@ function renderMcCheyne(){
       const [done, total] = mcDayProgress(month, day);
       const isDone = (done === total);
       const partial = (done > 0 && done < total);
-      const cls = 'mc-day' + (isDone ? ' done' : (partial ? ' partial' : ''));
+      const now = new Date();
+      const cls = 'mc-day' + (month === now.getMonth()+1 && day === now.getDate() ? ' nb-today' : '') + (isDone ? ' done' : (partial ? ' partial' : ''));
       cells += `<button class="${cls}" data-action="mc-day" data-m="${month}" data-d="${day}">
         <span class="mc-day-num">${day}</span>
         ${isDone ? '<span class="mc-day-check">✓</span>' : (partial ? `<span class="mc-day-frac">${done}/${total}</span>` : '')}
@@ -15538,7 +15600,7 @@ function renderMcCheyneDay(){
     <div class="mc-date-label">맥체인 성경읽기</div>
     <div class="mc-date-big">${MONTH_LABELS_KO[month]} ${day}일</div>
   </div>
-  <button class="read-day-btn" data-action="mc-open" data-m="${month}" data-d="${day}">📖 오늘 본문 모두 읽기</button>
+  <button class="read-day-btn" data-action="mc-open" data-m="${month}" data-d="${day}"><svg class="nb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5C5.5 4 8.5 4 12 5.5v13C8.5 17 5.5 17 3 18.5ZM21 5.5C18.5 4 15.5 4 12 5.5v13c3.5-1.5 6.5-1.5 9 0Z"/></svg> 오늘 본문 모두 읽기</button>
   <div class="day-ch-label">본문별로 이동</div>
   ${items}
 </div>`;
@@ -15784,7 +15846,7 @@ function bindHandlers(){
         case 'qt-sec': { const t = document.getElementById('qts'+el.dataset.n); if(t) window.scrollTo({ top:t.getBoundingClientRect().top + window.scrollY - 70, behavior:document.body.classList.contains('theme-eink') ? 'auto' : 'smooth' }); } break;
         case 'qt-step': nbQtGo(nbQtShift(nbQtDate(), Number(el.dataset.step))); break;
         case 'qt-run': nbQtRun(); break;
-        case 'qt-redo': if(ttsState.playing || ttsState.paused) ttsStop(); nbQtStore(nbQtDate(), null); nbQtRun(); break;
+        case 'qt-redo': if(el.dataset.ask && !confirm('AI 해설을 다시 만들까요?\n지금 해설은 새 것으로 바뀝니다.')) break; if(ttsState.playing || ttsState.paused) ttsStop(); nbQtStore(nbQtDate(), null); nbQtRun(); break;
         case 'qt-fs': changeFont(Number(el.dataset.step)); localStorage.setItem('qtFs', Math.min(28, Math.max(14, nbQtFontSize() + Number(el.dataset.step)))); render(); break;
         case 'install-app': triggerInstall(); break;
         case 'resume': {
@@ -16319,9 +16381,9 @@ function bindHandlers(){
           break;
         }
         case 'cr-reset': {
-          if(confirm('연대기 통독 진행 기록을 모두 지우시겠습니까?')){
+          if(confirm('연대순 통독 진행 기록을 모두 지우시겠습니까?')){
             saveCrDone({});
-            showToast('연대기 통독 초기화됨');
+            showToast('연대순 통독 초기화됨');
             render();
           }
           break;
@@ -16746,7 +16808,7 @@ function currentReadContext(){
   let mode='bible', ctx=null, plan='';
   if(state.mc){ mode='mc'; ctx={month:state.mc.month, day:state.mc.day}; plan='맥체인 '+state.mc.month+'월 '+state.mc.day+'일'; }
   else if(state.ns){ mode='ns'; ctx={day:state.ns.day}; plan='100일통독 '+state.ns.day+'일차'; }
-  else if(state.cr){ mode='cr'; ctx={day:state.cr.day}; plan='연대기 '+state.cr.day+'일차'; }
+  else if(state.cr){ mode='cr'; ctx={day:state.cr.day}; plan='연대순 '+state.cr.day+'일차'; }
   return {mode:mode, ctx:ctx, plan:plan};
 }
 function setReadMark(slot, b, c, v){
@@ -17285,7 +17347,7 @@ function showClipBanner(ref){
     });
   }
   el._ref = ref;
-  el.innerHTML = '<span class="clip-ref">📖 '+ref.label+'</span><button class="clip-go">이동</button><button class="clip-x" aria-label="닫기">✕</button>';
+  el.innerHTML = '<span class="clip-ref"><svg class="nb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5C5.5 4 8.5 4 12 5.5v13C8.5 17 5.5 17 3 18.5ZM21 5.5C18.5 4 15.5 4 12 5.5v13c3.5-1.5 6.5-1.5 9 0Z"/></svg> '+ref.label+'</span><button class="clip-go">이동</button><button class="clip-x" aria-label="닫기">✕</button>';
   requestAnimationFrame(() => el.classList.add('show'));
   if(_clipBannerTimer) clearTimeout(_clipBannerTimer);
   _clipBannerTimer = setTimeout(hideClipBanner, 15000);
@@ -18485,7 +18547,7 @@ function viewLabel(){
     let l = '성경 본문 ' + bkName(s.book) + ' ' + s.ch + (s.book === 19 ? '편' : '장');
     if(s.mc) l += ' (맥체인 ' + s.mc.month + '월 ' + s.mc.day + '일 읽기)';
     if(s.ns) l += ' (늘사랑 100일 통독 ' + s.ns.day + '일차)';
-    if(s.cr) l += ' (연대기 통독 ' + s.cr.day + '일차)';
+    if(s.cr) l += ' (연대순 통독 ' + s.cr.day + '일차)';
     return l;
   }
   if(s.view === 'chapters') return bkName(s.book) + ' 장 목록';
@@ -18541,7 +18603,7 @@ const planInfo = {
     const refs = []; const pushRef = r => refs.push(crBookName(r[0]) + ' ' + crRefLabel(r));
     (e.refs || []).forEach(pushRef);
     const events = (e.events || []).map(ev => ({ title:ev.title || ev.t || '', refs:(ev.rows || []).flatMap(row => (row.refs || []).map(r => crBookName(r[0]) + ' ' + crRefLabel(r))) }));
-    return { plan:'연대기 통독', day:d, refs, events:events.slice(0, 12), nav:{ day:d } };
+    return { plan:'연대순 통독', day:d, refs, events:events.slice(0, 12), nav:{ day:d } };
   }
 };
 
@@ -18560,7 +18622,7 @@ const TOOLS = [{ functionDeclarations:[
     parameters:{ type:'OBJECT', properties:{ book:{ type:'STRING', description:BOOK_DESC }, chapter:{ type:'INTEGER' }, verse:{ type:'INTEGER', description:'특별히 보여 줄 절(선택)' } }, required:['book', 'chapter'] } },
   { name:'open_screen', description:'앱의 다른 화면으로 이동합니다.',
     parameters:{ type:'OBJECT', properties:{ screen:{ type:'STRING', enum:['home', 'books', 'search', 'bookmarks', 'plan', 'neulsarang', 'mccheyne', 'chrono', 'hymn', 'prayer', 'antiphon', 'worship'], description:'home 처음, books 성경 목록, search 말씀 검색, bookmarks 형광펜 목록, plan 통독 계획, neulsarang 100일 통독표, mccheyne 맥체인표, chrono 연대기표, hymn 찬송가, prayer 기도문, antiphon 교독문, worship 경배찬양' } }, required:['screen'] } },
-  { name:'get_plan_day', description:'통독 계획(맥체인·늘사랑 100일·연대기)의 특정 날 읽을 본문을 알려 줍니다. 날짜를 생략하면 맥체인은 오늘, 늘사랑은 아직 못 마친 첫 일차, 연대기는 오늘 일차입니다. open이 true면 그 날 읽기 화면으로도 이동합니다.',
+  { name:'get_plan_day', description:'통독 계획(맥체인·늘사랑 100일·연대순)의 특정 날 읽을 본문을 알려 줍니다. 날짜를 생략하면 맥체인은 오늘, 늘사랑은 아직 못 마친 첫 일차, 연대기는 오늘 일차입니다. open이 true면 그 날 읽기 화면으로도 이동합니다.',
     parameters:{ type:'OBJECT', properties:{ plan:{ type:'STRING', enum:['mccheyne', 'neulsarang', 'chrono'] }, month:{ type:'INTEGER', description:'맥체인: 월' }, day:{ type:'INTEGER', description:'맥체인: 일 / 늘사랑·연대기: 일차' }, open:{ type:'BOOLEAN' } }, required:['plan'] } },
   { name:'get_my_data', description:'사용자가 앱에 저장한 기록을 읽습니다(읽기 전용).',
     parameters:{ type:'OBJECT', properties:{ kind:{ type:'STRING', enum:['notes', 'highlights', 'recent', 'progress'], description:'notes 구절 메모, highlights 형광펜 구절, recent 최근 읽은 곳, progress 통독 진행 요약' }, limit:{ type:'INTEGER', description:'최대 개수(기본 15, 최대 40)' } }, required:['kind'] } },
