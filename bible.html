@@ -21,7 +21,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#000000" id="meta-theme-color">
 <script>
 /* ===== 기기 감지 (iOS / Android) =====
@@ -3636,6 +3636,10 @@ body.fs-9 main.nbo .nbo-k{ font-size:31.5px; }
 body.fs-10 main.nbo .nbo-k{ font-size:35px; }
 /* 글꼴 버튼이 있는 뷰어 화면은 제목 폭을 좁혀 겹치지 않게 */
 .app-header-inner:has(.header-actions .font-controls) .nb-vw-htitle{ max-width:calc(100% - 236px); }
+/* 앱처럼: 당겨서 새로고침과 손가락 확대·축소를 막는다 */
+html, body{ overscroll-behavior:none; }
+html{ touch-action:pan-x pan-y; }
+html.zoom-ok{ touch-action:auto; }   /* 악보 화면은 손가락 확대 허용 */
 /* 이전·다음 버튼 폭을 같게 해 재생 버튼이 늘 가운데 */
 .bottom-nav:not(.immersive-modebar) > #next-read-btn, .bottom-nav:has(> #next-read-btn) > button:first-child{ min-width:84px; }
 .bottom-nav:has(> #next-read-btn):not(.immersive-modebar){ gap:6px; }
@@ -10081,7 +10085,15 @@ function tombTime(tombs, store, id){
 }
 
 const SYNC_TIME_LS = 'syncLastTime';       // 마지막 동기화 시각
-const APP_BUILD = 'v1269-lite-note';       // 코드 버전(새 파일 적용 여부 확인용)
+const APP_BUILD = 'v1271-lite-scorezoom';
+// 아이폰 사파리는 위 설정만으로 확대가 막히지 않아 확대 제스처를 직접 취소한다
+['gesturestart','gesturechange'].forEach(t => document.addEventListener(t, e => { if(!document.documentElement.classList.contains('zoom-ok')) e.preventDefault(); }, { passive:false }));
+// 악보 화면에서만 확대를 풀고, 벗어나면 다시 잠근다(잠그면 확대도 원래 크기로 돌아온다)
+function applyZoomLock(on){
+  if(document.documentElement.classList.contains('zoom-ok') === on) return;
+  document.documentElement.classList.toggle('zoom-ok', on);
+  document.querySelector('meta[name=viewport]').content = 'width=device-width, initial-scale=1.0, viewport-fit=cover, ' + (on ? 'maximum-scale=5.0, user-scalable=yes' : 'maximum-scale=1.0, user-scalable=no');
+}       // 코드 버전(새 파일 적용 여부 확인용)
 const SYNC_DRIVE_LS = 'syncDriveEnabled';  // 구글 드라이브 동기화 사용 중인지(자동 동기화 켜짐)
 
 // 현재 기기의 모든 기록을 하나의 객체로 모은다
@@ -15661,6 +15673,7 @@ function renderMcCheyneDay(){
 function render(){
   const app = document.getElementById('app');
   applyFontSize();   // 현재 화면(그룹)에 맞는 글자 크기 적용
+  applyZoomLock(isScoreView());
   // 같은 화면을 다시 그릴 때는 스크롤 위치를 보존한다
   // (통독표 체크, 역본 변경, TTS 토글 등에서 맨 위로 튀는 것 방지)
   // 단, 본문(reading)에서 다른 장으로 넘어갈 때는 보존하지 않고 맨 위로.
